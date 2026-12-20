@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shift Attendance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e5f66">
+<style>
+:root{
+  --bg:#e8edf0; --card:#ffffff; --ink:#12222b; --mute:#5d6e79; --line:#d5dde2;
+  --in:#0e7c7b; --out:#b4413a; --sick:#d98a0b; --annual:#6a4fc4; --comp:#1b7fb8;
+  --night:#3d3b94; --day:#c27a0a; --general:#0e7c7b; --accent:#0e5f66;
+  font-family:"Avenir Next","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:var(--ink);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d161b;--card:#16232a;--ink:#e8eff2;--mute:#8da0ab;--line:#26363f;--accent:#5fc4c8;
+    --night:#8f8df0;--day:#f0b44c;--general:#52c9c6;--in:#17a3a1;--out:#d9574f}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg)}
+body{min-height:100vh;padding:env(safe-area-inset-top,0) 0 calc(78px + env(safe-area-inset-bottom,0));font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
+main{max-width:520px;margin:0 auto;padding:16px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 2px 14px}
+.clock{font-size:44px;font-weight:300;letter-spacing:-1px;line-height:1}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.panel{background:var(--card);border-radius:22px;padding:16px;margin-bottom:14px;border:1px solid var(--line)}
+.dial{position:relative;max-width:300px;margin:0 auto}
+.dial svg{display:block;width:100%;height:auto}
+.dial .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.mid b{font-size:20px;font-weight:600}
+.mid span{color:var(--mute);font-size:13px;margin-top:2px}
+.chips{display:flex;gap:6px;margin-top:14px;background:var(--bg);padding:4px;border-radius:14px}
+.chip{flex:1;border:0;background:transparent;color:var(--mute);padding:9px 4px;border-radius:11px;font:inherit;font-size:13px;line-height:1.2}
+.chip small{display:block;font-size:11px;opacity:.8}
+.chip.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+.tile{border:0;border-radius:26px;color:#fff;padding:20px 16px 18px;text-align:left;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;font:inherit;transition:transform .12s,opacity .2s}
+.tile:active:not(:disabled){transform:scale(.97)}
+.tile svg{width:34px;height:34px}
+.tile strong{display:block;font-size:20px;font-weight:600}
+.tile span{font-size:14px;opacity:.9}
+.tile.in{background:var(--in)}.tile.out{background:var(--out)}
+.tile:disabled{opacity:.32}
+.note{text-align:center;color:var(--mute);font-size:13px;margin:0 8px 16px;min-height:18px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-h b{font-size:17px;font-weight:600}
+.cal-h button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow{text-align:center;font-size:12px;color:var(--mute);padding-bottom:2px}
+.day{min-height:52px;border-radius:10px;background:var(--bg);padding:4px 3px;font-size:12px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.day.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.day.blank{background:transparent}
+.tag{font-size:10px;line-height:1.15;color:#fff;border-radius:5px;padding:1px 3px;text-align:center}
+.tag.P{background:var(--in)}.tag.Sick{background:var(--sick)}.tag.Annual{background:var(--annual)}.tag.Comp-off{background:var(--comp)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.counts div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.counts b{display:block;font-size:26px;font-weight:300}
+.counts span{font-size:12px;color:var(--mute)}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+select,input{width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.btn{width:100%;border:0;border-radius:14px;background:var(--accent);color:var(--card);padding:13px;font:inherit;font-weight:600}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line);margin-top:8px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0))}
+.nav button{flex:1;max-width:240px;margin:0 auto;border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav svg{width:24px;height:24px}
+.nav button.on{color:var(--accent);font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hide{display:none}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="v1">
+  <div class="head"><div><div class="clock" id="clk"></div><div class="sub" id="dt"></div></div></div>
+  <div class="panel">
+    <div class="dial"><div id="dial"></div><div class="mid"><b id="st"></b><span id="cd"></span></div></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="tiles">
+    <button class="tile in" id="bin" onclick="punch('in')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+      <div><strong>Punch in</strong><span id="tin">Not yet</span></div></button>
+    <button class="tile out" id="bout" onclick="punch('out')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      <div><strong>Punch out</strong><span id="tout">Not yet</span></div></button>
+  </div>
+  <p class="note" id="note"></p>
+  <div class="panel"><div id="c1"></div></div>
+</section>
+
+<section id="v2" class="hide">
+  <div class="head"><div><div class="clock" style="font-size:30px;font-weight:600">Leave status</div><div class="sub">Plan or clear leave on the calendar</div></div></div>
+  <div class="counts" id="counts"></div>
+  <div class="panel">
+    <div class="two"><div><label for="lt">Leave type</label><select id="lt"><option>Sick</option><option>Annual</option><option>Comp-off</option><option value="Clear">Clear leave</option></select></div><div></div></div>
+    <div class="two"><div><label for="lf">From</label><input type="date" id="lf"></div><div><label for="lto">To</label><input type="date" id="lto"></div></div>
+    <button class="btn" onclick="applyLeave()">Save to calendar</button>
+    <button class="btn ghost" onclick="exportCsv()">Export this month (CSV)</button>
+  </div>
+  <div class="panel"><div id="c2"></div></div>
+</section>
+</main>
+
+<nav class="nav">
+  <button id="n1" class="on" onclick="tab(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Attendance</button>
+  <button id="n2" onclick="tab(2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>Leave status</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const SHIFTS={
+  Night:{a:1200,b:480,label:'Night',range:'20:00–08:00',col:'var(--night)'},
+  Day:{a:480,b:1200,label:'Day',range:'08:00–20:00',col:'var(--day)'},
+  General:{a:600,b:1080,label:'General',range:'10:00–18:00',col:'var(--general)'}
+};
+let S={shift:'Day',att:{},leave:{}}, M=new Date(); M.setDate(1);
+try{const r=localStorage.getItem('shift_att_v1'); if(r) S=Object.assign(S,JSON.parse(r));}catch(e){}
+const save=()=>{try{localStorage.setItem('shift_att_v1',JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const mins=d=>d.getHours()*60+d.getMinutes();
+const hm=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+const inWin=(s,d)=>{const m=mins(d),{a,b}=SHIFTS[s];return a<b?(m>=a&&m<b):(m>=a||m<b)};
+const attKey=d=>{const x=new Date(d);if(S.shift==='Night'&&mins(d)<480)x.setDate(x.getDate()-1);return key(x)};
+const dur=m=>Math.floor(m/60)+'h '+pad(m%60)+'m';
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2200)}
+function tab(n){$('v1').classList.toggle('hide',n!==1);$('v2').classList.toggle('hide',n!==2);$('n1').classList.toggle('on',n===1);$('n2').classList.toggle('on',n===2);render()}
+function setShift(s){S.shift=s;save();render()}
+function punch(k){
+  const now=new Date(); if(!inWin(S.shift,now)){render();return}
+  const ak=attKey(now), a=S.att[ak]||{};
+  if(k==='in'&&!a.in){S.att[ak]={in:now.getTime(),shift:S.shift};toast('Punched in at '+hm(now))}
+  else if(k==='out'&&a.in&&!a.out){a.out=now.getTime();S.att[ak]=a;toast('Punched out at '+hm(now))}
+  if(navigator.vibrate)navigator.vibrate(40);
+  save();render();
+}
+function pt(m,r){const t=m/1440*2*Math.PI-Math.PI/2;return [100+r*Math.cos(t),100+r*Math.sin(t)]}
+function dialSvg(now){
+  const sh=SHIFTS[S.shift],span=(sh.b-sh.a+1440)%1440,[x1,y1]=pt(sh.a,78),[x2,y2]=pt(sh.b,78),[nx,ny]=pt(mins(now)+now.getSeconds()/60,78);
+  let t='';[[0,'0'],[360,'6'],[720,'12'],[1080,'18']].forEach(([m,l])=>{const [x,y]=pt(m,100-4);const [tx,ty]=pt(m,58);t+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="10" fill="var(--mute)">${l}</text>`});
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="24 hour dial showing the ${sh.label} shift window"><circle cx="100" cy="100" r="78" fill="none" stroke="var(--line)" stroke-width="14"/>
+  <path d="M${x1} ${y1} A78 78 0 ${span>720?1:0} 1 ${x2} ${y2}" fill="none" stroke="${sh.col}" stroke-width="14" stroke-linecap="round"/>${t}
+  <circle cx="${nx}" cy="${ny}" r="8" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/></svg>`;
+}
+function cal(id){
+  const y=M.getFullYear(),m=M.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),tk=key(new Date());
+  let h=`<div class="cal-h"><button onclick="mo(-1)" aria-label="Previous month">‹</button><b>${M.toLocaleString([], {month:'long',year:'numeric'})}</b><button onclick="mo(1)" aria-label="Next month">›</button></div><div class="grid">`;
+  'SMTWTFS'.split('').forEach(c=>h+=`<div class="dow">${c}</div>`);
+  for(let i=0;i<first;i++)h+='<div class="day blank"></div>';
+  for(let d=1;d<=n;d++){
+    const k=y+'-'+pad(m+1)+'-'+pad(d),a=S.att[k],l=S.leave[k];
+    let tg='';
+    if(l)tg=`<div class="tag ${l}">${l}</div>`;
+    else if(a)tg=`<div class="tag P">${hm(a.in)}${a.out?'<br>'+hm(a.out):''}</div>`;
+    h+=`<div class="day${k===tk?' today':''}"><span>${d}</span>${tg}</div>`;
+  }
+  h+=`</div><div class="legend"><span><i style="background:var(--in)"></i>Present</span><span><i style="background:var(--sick)"></i>Sick</span><span><i style="background:var(--annual)"></i>Annual</span><span><i style="background:var(--comp)"></i>Comp-off</span></div>`;
+  $(id).innerHTML=h;
+}
+function mo(n){M.setMonth(M.getMonth()+n);render()}
+function applyLeave(){
+  const f=$('lf').value,t=$('lto').value||f;
+  if(!f){toast('Choose a start date');return}
+  if(t<f){toast('End date is before start date');return}
+  const d=new Date(f+'T00:00:00'),e=new Date(t+'T00:00:00');let c=0;
+  while(d<=e){const k=key(d);if($('lt').value==='Clear')delete S.leave[k];else S.leave[k]=$('lt').value;c++;d.setDate(d.getDate()+1)}
+  save();toast(($('lt').value==='Clear'?'Cleared ':'Saved ')+c+' day'+(c>1?'s':''));render();
+}
+function exportCsv(){
+  const ym=M.getFullYear()+'-'+pad(M.getMonth()+1),rows=[['Date','Status','In','Out','Shift']];
+  const days=new Set([...Object.keys(S.att),...Object.keys(S.leave)].filter(k=>k.startsWith(ym)));
+  [...days].sort().forEach(k=>{const a=S.att[k],l=S.leave[k];rows.push([k,l||'Present',a?hm(a.in):'',a&&a.out?hm(a.out):'',a?a.shift:''])});
+  const blob=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}),u=URL.createObjectURL(blob),el=document.createElement('a');
+  el.href=u;el.download='attendance-'+ym+'.csv';el.click();URL.revokeObjectURL(u);
+}
+function render(){
+  const now=new Date(),sh=SHIFTS[S.shift],ok=inWin(S.shift,now),a=S.att[attKey(now)]||{};
+  $('clk').textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false});
+  $('dt').textContent=now.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
+  $('dial').innerHTML=dialSvg(now);
+  $('chips').innerHTML=Object.keys(SHIFTS).map(k=>`<button class="chip${k===S.shift?' on':''}" onclick="setShift('${k}')">${SHIFTS[k].label}<small>${SHIFTS[k].range}</small></button>`).join('');
+  const m=mins(now),left=ok?(sh.b-m+1440)%1440:(sh.a-m+1440)%1440;
+  $('st').textContent=ok?'Punching is open':'Punching is locked';
+  $('cd').textContent=(ok?'Closes in ':'Opens in ')+dur(left||1440);
+  $('bin').disabled=!(ok&&!a.in);$('bout').disabled=!(ok&&a.in&&!a.out);
+  $('tin').textContent=a.in?hm(a.in):'Not yet';$('tout').textContent=a.out?hm(a.out):'Not yet';
+  $('note').textContent=!ok?`${sh.label} shift punches only between ${sh.range}.`:a.out?'You are done for this shift.':a.in?'You are punched in. Punch out before the window closes.':'Tap Punch in to start your shift.';
+  cal('c1');cal('c2');
+  const c={Sick:0,Annual:0,'Comp-off':0};Object.keys(S.leave).forEach(k=>{if(k.startsWith(String(now.getFullYear())))c[S.leave[k]]++});
+  $('counts').innerHTML=Object.keys(c).map(k=>`<div><b>${c[k]}</b><span>${k} days this year</span></div>`).join('');
+}
+setInterval(()=>{if(!$('v1').classList.contains('hide'))render()},30000);
+render();
+</script>
+</body>
+</html>
